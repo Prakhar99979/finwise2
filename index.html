@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>FinWise — Fluent Dashboard</title>
+
+  <!-- Fluent-like font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <link rel="stylesheet" href="style.css" />
+  <meta name="theme-color" content="#F3F7FB"/>
+</head>
+<body>
+  <!-- LOGIN SCREEN -->
+  <div id="login-screen" class="login hidden" aria-hidden="true">
+    <div class="login-card" role="dialog" aria-labelledby="loginTitle">
+      <h2 id="loginTitle">Welcome to FinWise</h2>
+      <p>Sign in to continue — local only.</p>
+      <input type="text" id="username" placeholder="Enter your name" autocomplete="name" />
+      <div style="margin-top:12px; display:flex; gap:8px; justify-content:center;">
+        <button id="loginBtn" class="btn primary">Login</button>
+        <button id="skipBtn" class="btn ghost">Continue as Guest</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app" id="appRoot" aria-hidden="false">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo">FW</div>
+        <div class="brand-text">
+          <h1>FinWise</h1>
+          <small>Smart Expense Management</small>
+        </div>
+      </div>
+
+      <nav class="nav" role="navigation" aria-label="Main navigation">
+        <button class="nav-item active" data-section="dashboard">Dashboard</button>
+        <button class="nav-item" data-section="transactions">Transactions</button>
+        <button class="nav-item" data-section="analytics">Analytics</button>
+        <button class="nav-item" data-section="categories">Categories</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <small>Local only — data saved to browser</small>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main">
+      <header class="topbar">
+        <div class="search">
+          <input id="searchTransactions" placeholder="Search transactions, notes..." />
+        </div>
+        <div class="top-actions">
+          <div class="balance-card">
+            <small>Balance</small>
+            <h2 id="balanceDisplay">₹0</h2>
+          </div>
+          <div class="user">
+            <div class="avatar" aria-hidden="true">P</div>
+            <div class="user-info">
+              <div class="name">You</div>
+              <div class="role">Local Mode</div>
+            </div>
+          </div>
+          <div>
+            <button id="logoutBtn" class="btn ghost">Logout</button>
+          </div>
+        </div>
+      </header>
+
+      <section class="content">
+
+        <!-- DASHBOARD -->
+        <section id="section-dashboard" class="section active-section">
+          <div class="grid">
+            <div class="card stats">
+              <div class="card-header">
+                <h3>Overview</h3>
+                <small>Quick snapshot</small>
+              </div>
+              <div class="stats-grid">
+                <div class="stat">
+                  <small>Total Income</small>
+                  <h3 id="totalIncome">₹0</h3>
+                </div>
+                <div class="stat">
+                  <small>Total Expense</small>
+                  <h3 id="totalExpense">₹0</h3>
+                </div>
+                <div class="stat">
+                  <small>Transactions</small>
+                  <h3 id="totalTransactions">0</h3>
+                </div>
+                <div class="stat">
+                  <small>Active Categories</small>
+                  <h3 id="totalCategories">0</h3>
+                </div>
+              </div>
+            </div>
+
+            <div class="card add-transaction">
+              <div class="card-header">
+                <h3>Add Transaction</h3>
+                <small>Income or Expense</small>
+              </div>
+
+              <form id="transactionForm" class="form" autocomplete="off">
+                <div class="row">
+                  <label>Type</label>
+                  <select id="txType">
+                    <option value="expense">Expense</option>
+                    <option value="income">Income</option>
+                  </select>
+                </div>
+
+                <div class="row">
+                  <label>Amount (₹)</label>
+                  <input id="txAmount" type="number" step="0.01" required />
+                </div>
+
+                <div class="row">
+                  <label>Category</label>
+                  <select id="txCategory"></select>
+                </div>
+
+                <div class="row">
+                  <label>Date & Time</label>
+                  <input id="txDate" type="datetime-local" />
+                </div>
+
+                <div class="row">
+                  <label>Note (optional)</label>
+                  <input id="txNote" placeholder="e.g., Uber to office" />
+                </div>
+
+                <div class="row actions">
+                  <button id="saveTx" type="submit" class="btn primary">Add</button>
+                  <button id="resetForm" type="button" class="btn ghost">Reset</button>
+                </div>
+
+                <input type="hidden" id="editingId" />
+              </form>
+            </div>
+
+            <div class="card charts">
+              <div class="card-header">
+                <h3>Category Spending (Pie)</h3>
+                <small>Tap a slice to highlight</small>
+              </div>
+              <canvas id="pieChart"></canvas>
+            </div>
+
+            <div class="card charts">
+              <div class="card-header">
+                <h3>Monthly Income vs Expense (Bar)</h3>
+                <small>Last 12 months</small>
+              </div>
+              <canvas id="barChart"></canvas>
+            </div>
+
+            <div class="card charts">
+              <div class="card-header">
+                <h3>Expense Trend (Line)</h3>
+                <small>Daily — last 30 days</small>
+              </div>
+              <canvas id="lineChart"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <!-- TRANSACTIONS -->
+        <section id="section-transactions" class="section">
+          <div class="card">
+            <div class="card-header">
+              <h3>All Transactions</h3>
+              <small>Edit or remove transactions</small>
+            </div>
+            <div class="table-wrap">
+              <table id="txTable" class="tx-table" aria-live="polite">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Category</th>
+                    <th>Note</th>
+                    <th>Amount</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ANALYTICS -->
+        <section id="section-analytics" class="section">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <h3>Category Summary</h3>
+                <small>Expenses grouped by category</small>
+              </div>
+              <div id="categorySummary" class="category-summary"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Custom Filters</h3>
+                <small>Filter transactions for visual analysis</small>
+              </div>
+              <div class="filters">
+                <label>From <input type="date" id="filterFrom" /></label>
+                <label>To <input type="date" id="filterTo" /></label>
+                <label>
+                  Type
+                  <select id="filterType">
+                    <option value="all">All</option>
+                    <option value="income">Income</option>
+                    <option value="expense">Expense</option>
+                  </select>
+                </label>
+                <div style="margin-top:10px;">
+                  <button id="applyFilters" class="btn">Apply</button>
+                  <button id="clearFilters" class="btn ghost">Clear</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- CATEGORIES -->
+        <section id="section-categories" class="section">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <h3>Manage Categories</h3>
+                <small>Add, rename, or remove custom categories</small>
+              </div>
+              <form id="categoryForm" class="form-inline">
+                <input id="newCategory" placeholder="New category name" />
+                <button id="addCategoryBtn" class="btn">Add Category</button>
+              </form>
+
+              <ul id="categoryList" class="category-list" aria-live="polite"></ul>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Category Quick Actions</h3>
+                <small>Toggle visibility or set defaults</small>
+              </div>
+              <div class="card-body">
+                <p>Categories are used for tagging and analytics. Removing a category will NOT delete transactions (they become 'Uncategorized').</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </section>
+    </main>
+  </div>
+
+  <!-- Confirm modal -->
+  <div id="confirmModal" class="modal hidden">
+    <div class="modal-card">
+      <h4 id="confirmTitle">Confirm</h4>
+      <p id="confirmMessage">Are you sure?</p>
+      <div class="modal-actions">
+        <button id="confirmCancel" class="btn ghost">Cancel</button>
+        <button id="confirmYes" class="btn danger">Yes</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
